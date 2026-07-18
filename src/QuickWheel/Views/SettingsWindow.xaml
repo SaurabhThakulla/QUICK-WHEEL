@@ -1,0 +1,460 @@
+<Window x:Class="QuickWheel.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:QuickWheel.Controls"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="QuickWheel Setup" Icon="/QuickWheel;component/Assets/quickwheel-logo.png"
+        Width="1240" Height="780" MinWidth="1040" MinHeight="640"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="48" ResizeBorderThickness="7" GlassFrameThickness="0"
+                            CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <Style x:Key="PageTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="HintStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Background="{StaticResource WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="68"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#121212" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,0,0,1" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
+                    <Image Source="/QuickWheel;component/Assets/quickwheel-logo.png"
+                           Width="25" Height="25" Stretch="Uniform" Margin="0,0,10,0"/>
+                    <TextBlock Text="QuickWheel" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border Background="#30FFC107" CornerRadius="10" Padding="8,3" Margin="10,0,0,0">
+                        <TextBlock Text="SETUP" Foreground="{StaticResource AccentBrush}" FontSize="9" FontWeight="Bold"/>
+                    </Border>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Content="—" Style="{StaticResource TitleBarButtonStyle}" Click="Minimize_Click"/>
+                    <Button Content="□" Style="{StaticResource TitleBarButtonStyle}" Click="Maximize_Click"/>
+                    <Button Content="×" Style="{StaticResource TitleBarButtonStyle}" Click="Close_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="330"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="My wheels" Style="{StaticResource PageTitleStyle}"/>
+                        <TextBlock Text="Choose the wheel you want to edit."
+                                   Style="{StaticResource HintStyle}" Margin="0,5,0,14"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <ListBox x:Name="WheelsList" SelectionChanged="WheelsList_SelectionChanged"
+                                 ItemContainerStyle="{StaticResource SidebarListItemStyle}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="30" Height="30" CornerRadius="15" Background="#28FFC107" Margin="0,0,10,0">
+                                            <TextBlock Text="◉" Foreground="{StaticResource AccentBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="14"/>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <Grid Grid.Row="1" Margin="0,12,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Content="+ New wheel" Style="{StaticResource PrimaryButtonStyle}" Click="AddWheel_Click"/>
+                            <Button Grid.Column="2" Content="Delete" Style="{StaticResource DangerButtonStyle}"
+                                    Margin="0" Click="DeleteWheel_Click"/>
+                        </Grid>
+
+                        <Expander Grid.Row="2" Header="Profiles (optional)" Margin="0,0,0,8">
+                            <StackPanel Margin="0,10,0,0">
+                                <TextBlock Text="Profiles are useful only if you want different wheel sets for work or gaming."
+                                           Style="{StaticResource HintStyle}" Margin="0,0,0,8"/>
+                                <ListBox x:Name="ProfilesList" Height="105"
+                                         SelectionChanged="ProfilesList_SelectionChanged"
+                                         ItemContainerStyle="{StaticResource SidebarListItemStyle}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Content="Add profile" Click="AddProfile_Click" Padding="8,6"/>
+                                    <Button Grid.Column="2" Content="Delete" Click="DeleteProfile_Click" Padding="8,6"/>
+                                </Grid>
+                            </StackPanel>
+                        </Expander>
+                    </Grid>
+
+                    <StackPanel Grid.Row="2">
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="12" Margin="0,10,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Quick start" FontWeight="SemiBold" FontSize="12"/>
+                                <TextBlock Text="1. Add items  2. Try the wheel  3. Save"
+                                           Style="{StaticResource HintStyle}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Button Content="Open settings folder" Click="OpenConfigFolder_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <Border Style="{StaticResource PanelBorderStyle}" Padding="18" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Build your wheel" Style="{StaticResource PageTitleStyle}"/>
+                                <TextBlock Text="Add the things you use most. Empty slots are completely fine."
+                                           Style="{StaticResource HintStyle}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Background="#28FFC107" BorderBrush="#70FFC107" BorderThickness="1"
+                                        CornerRadius="8" Padding="12,7">
+                                    <TextBlock x:Name="ActivationKeyBannerText" Text="V"
+                                               Foreground="{StaticResource AccentBrush}" FontWeight="Bold" FontSize="16"/>
+                                </Border>
+                                <TextBlock Text=" hold " Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0"/>
+                                <TextBlock x:Name="HoldDelayBannerText" Text="1.5s" FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource PanelBorderStyle}" Padding="18">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="14"/>
+                                    <ColumnDefinition Width="130"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Wheel name" Style="{StaticResource HintStyle}" Margin="0,0,0,5"/>
+                                    <TextBox x:Name="WheelNameText" TextChanged="WheelNameText_TextChanged"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Number of slots" Style="{StaticResource HintStyle}" Margin="0,0,0,5"/>
+                                    <ComboBox x:Name="SlotCountCombo" SelectionChanged="SlotCountCombo_SelectionChanged">
+                                        <ComboBoxItem Content="4"/><ComboBoxItem Content="6"/>
+                                        <ComboBoxItem Content="8"/><ComboBoxItem Content="10"/>
+                                        <ComboBoxItem Content="12"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="Add an item" Style="{StaticResource SectionTitleStyle}"/>
+                            <TextBlock Text="Pick a type, or simply drag an app, folder, file, or website into the box."
+                                       Style="{StaticResource HintStyle}" Margin="0,4,0,10"/>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button Content="+ App" Style="{StaticResource CompactButtonStyle}" Click="QuickAddApplication_Click"/>
+                                <Button Content="+ Folder" Style="{StaticResource CompactButtonStyle}" Click="QuickAddFolder_Click"/>
+                                <Button Content="+ Website" Style="{StaticResource CompactButtonStyle}" Click="QuickAddWebsite_Click"/>
+                                <Button Content="+ File" Style="{StaticResource CompactButtonStyle}" Click="QuickAddShortcut_Click"/>
+                            </WrapPanel>
+                            <Expander Header="More item types" Margin="0,0,0,10">
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Content="Command" Style="{StaticResource CompactButtonStyle}" Click="QuickAddCommand_Click"/>
+                                    <Button Content="Steam game" Style="{StaticResource CompactButtonStyle}" Click="QuickAddSteam_Click"/>
+                                </WrapPanel>
+                            </Expander>
+
+                            <Border x:Name="GlobalDropZone" Padding="14,12" Background="#16FFFFFF"
+                                    BorderBrush="#60FFFFFF" BorderThickness="1" CornerRadius="9"
+                                    AllowDrop="True" DragOver="GlobalDropZone_DragOver" Drop="GlobalDropZone_Drop">
+                                <TextBlock Text="Drop an item here — it will use the next empty slot"
+                                           Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" FontSize="11"/>
+                            </Border>
+
+                            <Border Background="#20FFC107" CornerRadius="8" Padding="11,8" Margin="0,12,0,10">
+                                <TextBlock Text="Want a child menu? Click Edit on a parent item, then choose Add child item."
+                                           Foreground="#FFE9A3" FontSize="11" TextWrapping="Wrap"/>
+                            </Border>
+
+                            <TextBlock Text="Wheel items" Style="{StaticResource SectionTitleStyle}" Margin="0,3,0,7"/>
+                            <ItemsControl x:Name="SlotsItems">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8" Padding="11"
+                                                AllowDrop="True" DragOver="Slot_DragOver" Drop="Slot_Drop"
+                                                PreviewMouseLeftButtonDown="Slot_PreviewMouseLeftButtonDown"
+                                                PreviewMouseMove="Slot_PreviewMouseMove" Tag="{Binding}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="42"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Width="36" Height="36" CornerRadius="9" Background="#20FFFFFF"
+                                                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                                        VerticalAlignment="Center">
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding LaunchType, Converter={StaticResource SlotGlyphConverter}}"
+                                                                   Foreground="{StaticResource TextSecondaryBrush}" FontSize="17"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Image Source="{Binding Converter={StaticResource SlotIconConverter}}"
+                                                               Width="25" Height="25" Stretch="Uniform"/>
+                                                        <Border Width="16" Height="16" CornerRadius="8" Background="{StaticResource AccentBrush}"
+                                                                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-5,-5,0,0">
+                                                            <TextBlock Text="{Binding DisplayIndex}" Foreground="#17120A" FontWeight="Bold"
+                                                                       FontSize="9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+
+                                                <Grid Grid.Column="1" Margin="10,0,10,0">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Text" Value="{Binding DisplayName}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                                            <Setter Property="Text" Value="Empty slot"/>
+                                                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <TextBlock TextTrimming="CharacterEllipsis" MaxHeight="18" Margin="0,3,0,0">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource HintStyle}">
+                                                                    <Setter Property="Text" Value="{Binding Target}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                                            <Setter Property="Text" Value="Drop something here or click Add item"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Tag="{Binding}" Click="EditSlot_Click" Margin="0,0,7,0">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource CompactButtonStyle}">
+                                                                <Setter Property="Content" Value="Edit"/>
+                                                                <Setter Property="Margin" Value="0"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                                        <Setter Property="Content" Value="Add item"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+                                                    <Button Content="Clear" Tag="{Binding}" Click="ClearSlot_Click">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button" BasedOn="{StaticResource DangerButtonStyle}">
+                                                                <Setter Property="Margin" Value="0"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+            <ScrollViewer Grid.Column="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <Border Style="{StaticResource PanelBorderStyle}" Padding="14" Height="315" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Live preview" Style="{StaticResource SectionTitleStyle}"/>
+                            <Viewbox Grid.Row="1" Stretch="Uniform" Margin="4">
+                                <controls:RadialWheelControl x:Name="WheelPreview" IsHitTestVisible="False"/>
+                            </Viewbox>
+                            <Button Grid.Row="2" Content="Open full-screen preview" Style="{StaticResource PrimaryButtonStyle}"
+                                    Click="TestWheel_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource PanelBorderStyle}" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="How to open it" Style="{StaticResource SectionTitleStyle}"/>
+                            <TextBlock Text="Tap the key normally when typing. Hold it to open QuickWheel."
+                                       Style="{StaticResource HintStyle}" Margin="0,4,0,14"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Activation key" Style="{StaticResource HintStyle}" Margin="0,0,0,5"/>
+                                    <TextBox x:Name="ActivationKeyText" IsReadOnly="True" FontSize="16" FontWeight="Bold"
+                                             PreviewKeyDown="ActivationKeyText_PreviewKeyDown"/>
+                                </StackPanel>
+                                <Button x:Name="ChangeActivationKeyButton" Grid.Column="2" Content="Change key"
+                                        VerticalAlignment="Bottom" Click="ChangeActivationKey_Click"/>
+                            </Grid>
+                            <TextBlock x:Name="ActivationKeyHintText" Text="Choose a letter, number, or function key."
+                                       Style="{StaticResource HintStyle}" Margin="0,6,0,14"/>
+
+                            <TextBlock Text="Hold time" Style="{StaticResource HintStyle}" Margin="0,0,0,5"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="92"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="HoldDelayText" TextChanged="HoldDelayText_TextChanged"/>
+                                <TextBlock Grid.Column="1" Text="milliseconds (1500 is easy to start with)"
+                                           Style="{StaticResource HintStyle}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </Grid>
+
+                            <CheckBox x:Name="LaunchOnReleaseCheck" Content="Launch when I release the key" Margin="0,16,0,10"/>
+                            <CheckBox x:Name="AutoStartCheck" Content="Start QuickWheel with Windows"/>
+
+                            <Expander Header="Advanced settings" Margin="0,16,0,0">
+                                <StackPanel Margin="0,10,0,0">
+                                    <CheckBox x:Name="LaunchOnClickCheck" Content="Also launch by clicking an item" Margin="0,0,0,14"/>
+
+                                    <Grid>
+                                        <TextBlock Text="Wheel size" Style="{StaticResource HintStyle}"/>
+                                        <TextBlock HorizontalAlignment="Right" Style="{StaticResource HintStyle}"
+                                                   Text="{Binding Value, ElementName=WheelSizeSlider, StringFormat={}{0:0} px}"/>
+                                    </Grid>
+                                    <Slider x:Name="WheelSizeSlider" Minimum="420" Maximum="820" TickFrequency="20"
+                                            ValueChanged="Appearance_ValueChanged"/>
+
+                                    <Grid>
+                                        <TextBlock Text="Screen darkness" Style="{StaticResource HintStyle}"/>
+                                        <TextBlock HorizontalAlignment="Right" Style="{StaticResource HintStyle}"
+                                                   Text="{Binding Value, ElementName=OpacitySlider, StringFormat={}{0:P0}}"/>
+                                    </Grid>
+                                    <Slider x:Name="OpacitySlider" Minimum="0.45" Maximum="1" TickFrequency="0.05"
+                                            ValueChanged="Appearance_ValueChanged"/>
+
+                                    <Grid>
+                                        <TextBlock Text="Background blur" Style="{StaticResource HintStyle}"/>
+                                        <TextBlock HorizontalAlignment="Right" Style="{StaticResource HintStyle}"
+                                                   Text="{Binding Value, ElementName=BlurSlider, StringFormat={}{0:0} px}"/>
+                                    </Grid>
+                                    <Slider x:Name="BlurSlider" Minimum="0" Maximum="40" TickFrequency="2"
+                                            ValueChanged="Appearance_ValueChanged"/>
+
+                                    <TextBlock Text="Accent color" Style="{StaticResource HintStyle}" Margin="0,2,0,5"/>
+                                    <TextBox x:Name="AccentColorText" TextChanged="AccentColorText_TextChanged"/>
+
+                                    <TextBlock Text="Theme" Style="{StaticResource HintStyle}" Margin="0,12,0,5"/>
+                                    <ComboBox x:Name="ThemeCombo">
+                                        <ComboBoxItem Content="Dark"/><ComboBoxItem Content="Light"/><ComboBoxItem Content="AMOLED"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Kept only for loading older configuration files. The active UI uses
+                         child items on each parent slot, which is much easier to understand. -->
+                    <Grid Visibility="Collapsed">
+                        <StackPanel>
+                            <CheckBox x:Name="ShowOuterRingCheck"
+                                      Checked="ShowOuterRingCheck_Changed" Unchecked="ShowOuterRingCheck_Changed"/>
+                            <ComboBox x:Name="OuterSlotCountCombo"
+                                      SelectionChanged="OuterSlotCountCombo_SelectionChanged">
+                                <ComboBoxItem Content="4"/><ComboBoxItem Content="6"/><ComboBoxItem Content="8"/>
+                            </ComboBox>
+                            <Border x:Name="OuterDropZone" AllowDrop="True"
+                                    DragOver="OuterDropZone_DragOver" Drop="OuterDropZone_Drop"/>
+                            <ItemsControl x:Name="OuterSlotsItems"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <Border Grid.Row="2" Background="#121212" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Grid Margin="18,10">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Fill="#48D17A" Margin="0,0,8,0"/>
+                    <TextBlock Text="QuickWheel is running" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock x:Name="SaveStatusText" Text="Changes are ready to save"
+                               Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="18,0,0,0"/>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                    <Button Content="Try Wheel" Width="112" Margin="0,0,10,0" Click="TestWheel_Click"/>
+                    <Button x:Name="SaveButton" Content="Save Changes" Width="138"
+                            Style="{StaticResource PrimaryButtonStyle}" Click="Save_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

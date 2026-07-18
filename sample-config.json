@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 5,
+  "activationVirtualKey": 86,
+  "activationHoldMilliseconds": 1500,
+  "launchOnRelease": true,
+  "launchOnClick": false,
+  "autoStart": false,
+  "playLaunchSound": false,
+  "currentProfileId": "gaming",
+  "appearance": {
+    "wheelDiameter": 720,
+    "opacity": 0.94,
+    "blurIntensity": 22,
+    "accentColor": "#4CC9FF",
+    "theme": "Dark"
+  },
+  "profiles": [
+    {
+      "id": "gaming",
+      "name": "Gaming",
+      "automaticRules": [],
+      "wheels": [
+        {
+          "id": "main",
+          "name": "Main",
+          "slotCount": 8,
+          "showOuterRing": true,
+          "outerSlotCount": 8,
+          "slots": [
+            {
+              "displayName": "File Explorer",
+              "target": "explorer.exe",
+              "launchType": "Application"
+            },
+            {
+              "displayName": "Downloads",
+              "target": "%USERPROFILE%\\Downloads",
+              "launchType": "Folder"
+            }
+          ],
+          "outerSlots": [
+            {
+              "displayName": "Clipboard",
+              "target": "ms-settings:clipboard",
+              "launchType": "File"
+            },
+            {
+              "displayName": "Night light",
+              "target": "ms-settings:nightlight",
+              "launchType": "File"
+            },
+            {
+              "displayName": "Display",
+              "target": "ms-settings:display",
+              "launchType": "File"
+            },
+            {
+              "displayName": "Screenshot",
+              "target": "ms-screenclip:",
+              "launchType": "File"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
