@@ -11,6 +11,7 @@
         Topmost="True"
         Focusable="True"
         PreviewKeyDown="Window_PreviewKeyDown"
+        MouseMove="Window_MouseMove"
         MouseWheel="Window_MouseWheel">
     <Grid x:Name="Backdrop" Opacity="0">
         <Grid.Background>

@@ -17,11 +17,13 @@ public partial class WheelOverlayWindow : Window
     private double? _diameterOverride;
 
     public bool IsOverlayOpen => _isVisible;
+    public event Action? SelectionChanged;
 
     public WheelOverlayWindow(LauncherService launcher)
     {
         InitializeComponent();
         _launcher = launcher;
+        PreviewMouseDown += Window_PreviewMouseDown;
 
         RadialWheel.SlotClicked += async _ =>
         {
@@ -30,6 +32,9 @@ public partial class WheelOverlayWindow : Window
                 await CommitSelectionAsync();
             }
         };
+        RadialWheel.CancelRequested += async () => await CancelAsync();
+        RadialWheel.WheelSwitchRequested += SwitchWheel;
+        RadialWheel.SelectionChanged += () => SelectionChanged?.Invoke();
     }
 
     public void Open(QuickWheelConfig config, bool testMode = false)
@@ -68,32 +73,35 @@ public partial class WheelOverlayWindow : Window
         WheelScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
         Backdrop.Opacity = 0;
         WheelHost.Opacity = 0;
-        WheelScale.ScaleX = 0.87;
-        WheelScale.ScaleY = 0.87;
+        WheelScale.ScaleX = 0.74;
+        WheelScale.ScaleY = 0.74;
 
         _isVisible = true;
         Show();
         Activate();
         Focus();
         Keyboard.Focus(this);
+        WheelSoundService.PlayOpen();
 
         // Reassert topmost after Show so the wheel is never hidden behind the
         // Control Center or another normal desktop window.
         Topmost = false;
         Topmost = true;
 
-        Backdrop.BeginAnimation(
-            OpacityProperty,
-            CreateAnimation(0, config.Appearance.Opacity, 0.16));
-        WheelHost.BeginAnimation(
-            OpacityProperty,
-            CreateAnimation(0, 1, 0.14));
-        WheelScale.BeginAnimation(
-            System.Windows.Media.ScaleTransform.ScaleXProperty,
-            CreateAnimation(0.87, 1, 0.17));
-        WheelScale.BeginAnimation(
-            System.Windows.Media.ScaleTransform.ScaleYProperty,
-            CreateAnimation(0.87, 1, 0.17));
+        if (config.Appearance.ReduceMotion)
+        {
+            Backdrop.Opacity = config.Appearance.Opacity;
+            WheelHost.Opacity = 1;
+            WheelScale.ScaleX = 1;
+            WheelScale.ScaleY = 1;
+        }
+        else
+        {
+            Backdrop.BeginAnimation(OpacityProperty, CreateAnimation(0, config.Appearance.Opacity, 0.58));
+            WheelHost.BeginAnimation(OpacityProperty, CreateAnimation(0, 1, 0.50));
+            WheelScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, CreateAnimation(0.70, 1, 0.68));
+            WheelScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, CreateAnimation(0.70, 1, 0.68));
+        }
     }
 
     public async Task CommitSelectionAsync()
@@ -133,6 +141,20 @@ public partial class WheelOverlayWindow : Window
         }
     }
 
+    private void Window_MouseMove(object sender, MouseEventArgs e) =>
+        RadialWheel.SetSelectionFromPoint(e.GetPosition(RadialWheel));
+
+    private async void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_isVisible || e.ChangedButton != MouseButton.Right)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        await CancelAsync();
+    }
+
     public void SwitchWheel(int direction)
     {
         if (_profile is null || _profile.Wheels.Count <= 1)
@@ -153,12 +175,17 @@ public partial class WheelOverlayWindow : Window
 
         var wheel = _profile.Wheels[_wheelIndex];
         wheel.Normalize();
+        var previousWheel = _profile.Wheels[(_wheelIndex - 1 + _profile.Wheels.Count) % _profile.Wheels.Count];
+        var nextWheel = _profile.Wheels[(_wheelIndex + 1) % _profile.Wheels.Count];
         RadialWheel.SetWheel(
             wheel,
             _config.Appearance,
             diameterOverride: _diameterOverride,
             wheelPosition: _wheelIndex + 1,
-            wheelCount: _profile.Wheels.Count);
+            wheelCount: _profile.Wheels.Count,
+            playSelectionSound: _config.PlaySelectionSound,
+            previousWheelName: previousWheel.Name,
+            nextWheelName: nextWheel.Name);
         HintText.Text = $"{_profile.Name}  •  {wheel.Name}  •  Scroll/Tab switches wheel";
     }
 
@@ -171,21 +198,28 @@ public partial class WheelOverlayWindow : Window
 
         _isVisible = false;
         _testMode = false;
+        WheelSoundService.PlayClose();
+
+        if (_config?.Appearance.ReduceMotion == true)
+        {
+            Hide();
+            return;
+        }
 
         Backdrop.BeginAnimation(
             OpacityProperty,
-            CreateAnimation(Backdrop.Opacity, 0, 0.10));
+            CreateAnimation(Backdrop.Opacity, 0, 0.38));
         WheelHost.BeginAnimation(
             OpacityProperty,
-            CreateAnimation(WheelHost.Opacity, 0, 0.09));
+            CreateAnimation(WheelHost.Opacity, 0, 0.32));
         WheelScale.BeginAnimation(
             System.Windows.Media.ScaleTransform.ScaleXProperty,
-            CreateAnimation(1, 0.94, 0.10));
+            CreateAnimation(1, 0.86, 0.38));
         WheelScale.BeginAnimation(
             System.Windows.Media.ScaleTransform.ScaleYProperty,
-            CreateAnimation(1, 0.94, 0.10));
+            CreateAnimation(1, 0.86, 0.38));
 
-        await Task.Delay(105);
+        await Task.Delay(390);
         Hide();
     }
 
