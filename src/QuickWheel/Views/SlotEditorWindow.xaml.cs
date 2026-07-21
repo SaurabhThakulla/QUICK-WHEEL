@@ -8,7 +8,10 @@ namespace QuickWheel.Views;
 
 public partial class SlotEditorWindow : Window
 {
-    private sealed record LaunchTypeOption(LaunchType Value, string Label);
+    private sealed record LaunchTypeOption(LaunchType Value, string Label)
+    {
+        public override string ToString() => Label;
+    }
 
     private readonly WheelSlot _slot;
 
@@ -203,6 +206,30 @@ public partial class SlotEditorWindow : Window
             _slot.Children.Remove(child);
             ChildList.Items.Refresh();
         }
+    }
+
+    private void MoveChildUp_Click(object sender, RoutedEventArgs e) => MoveSelectedChild(-1);
+
+    private void MoveChildDown_Click(object sender, RoutedEventArgs e) => MoveSelectedChild(1);
+
+    private void MoveSelectedChild(int direction)
+    {
+        if (ChildList.SelectedItem is not WheelSlot child)
+        {
+            return;
+        }
+
+        var index = _slot.Children.IndexOf(child);
+        var target = index + direction;
+        if (index < 0 || target < 0 || target >= _slot.Children.Count)
+        {
+            return;
+        }
+
+        _slot.Children.RemoveAt(index);
+        _slot.Children.Insert(target, child);
+        ChildList.Items.Refresh();
+        ChildList.SelectedItem = child;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) =>
