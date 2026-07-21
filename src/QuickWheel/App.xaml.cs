@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using System.Text;
 using QuickWheel.Models;
 using QuickWheel.Services;
 using QuickWheel.Views;
@@ -27,6 +28,25 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, args) =>
+        {
+            try
+            {
+                var logDirectory = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "QuickWheel", "Logs");
+                Directory.CreateDirectory(logDirectory);
+                var logPath = Path.Combine(logDirectory, $"crash-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+                File.WriteAllText(logPath, args.Exception.ToString(), Encoding.UTF8);
+            }
+            catch { }
+
+            MessageBox.Show(
+                "QuickWheel encountered an unexpected problem. A diagnostic log was saved in the QuickWheel Logs folder.",
+                "QuickWheel error",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            args.Handled = true;
+        };
 
         var startsInBackground = e.Args.Any(argument =>
             argument.Equals("--background", StringComparison.OrdinalIgnoreCase));
@@ -58,6 +78,13 @@ public partial class App : System.Windows.Application
         var launcher = new LauncherService(pluginHandlers);
 
         _overlay = new WheelOverlayWindow(launcher);
+        _overlay.SelectionChanged += () =>
+        {
+            if (_config?.EnableControllerVibration == true)
+            {
+                _controller?.Pulse();
+            }
+        };
 
         _controller = new XInputControllerService();
         _controller.DirectionChanged += (_, direction) =>
