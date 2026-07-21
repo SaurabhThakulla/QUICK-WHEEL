@@ -4,13 +4,16 @@ namespace QuickWheel.Models;
 
 public sealed class QuickWheelConfig
 {
-    public int SchemaVersion { get; set; } = 5;
+    public int SchemaVersion { get; set; } = 7;
     public int ActivationVirtualKey { get; set; } = 0x56;
     public int ActivationHoldMilliseconds { get; set; } = 1500;
     public bool LaunchOnRelease { get; set; } = true;
     public bool LaunchOnClick { get; set; }
     public bool AutoStart { get; set; }
     public bool PlayLaunchSound { get; set; }
+    public bool PlaySelectionSound { get; set; } = true;
+    public bool EnableControllerVibration { get; set; } = true;
+    public bool HasCompletedOnboarding { get; set; }
     public string CurrentProfileId { get; set; } = "gaming";
     public AppearanceSettings Appearance { get; set; } = new();
     public List<ProfileDefinition> Profiles { get; set; } = [];
@@ -109,6 +112,10 @@ public sealed class QuickWheelConfig
     public void Normalize()
     {
         var upgradingFromEarlierSchema = SchemaVersion < 4;
+        if (SchemaVersion < 7)
+        {
+            PlaySelectionSound = true;
+        }
 
         // Repair stale settings left by earlier development builds so the launcher
         // cannot become invisible or lose its activation key.
@@ -157,7 +164,7 @@ public sealed class QuickWheelConfig
             }
         }
 
-        SchemaVersion = 5;
+        SchemaVersion = 7;
 
         if (Profiles.All(profile => profile.Id != CurrentProfileId))
         {
@@ -173,6 +180,13 @@ public sealed class AppearanceSettings
     public double BlurIntensity { get; set; } = 22;
     public string AccentColor { get; set; } = "#4CC9FF";
     public string Theme { get; set; } = "Dark";
+    public double CenterDeadZone { get; set; } = 0.16;
+    public bool ShowCursorGuide { get; set; }
+    public bool ReduceMotion { get; set; }
+    public bool HighContrast { get; set; }
+    public bool ColorBlindFriendly { get; set; }
+    public double TextScale { get; set; } = 1.0;
+    public double IconScale { get; set; } = 1.0;
 
     public void Normalize()
     {
@@ -185,6 +199,11 @@ public sealed class AppearanceSettings
         BlurIntensity = double.IsFinite(BlurIntensity)
             ? Math.Clamp(BlurIntensity, 0, 40)
             : 22;
+        CenterDeadZone = double.IsFinite(CenterDeadZone)
+            ? Math.Clamp(CenterDeadZone, 0.08, 0.30)
+            : 0.16;
+        TextScale = double.IsFinite(TextScale) ? Math.Clamp(TextScale, 0.8, 1.5) : 1.0;
+        IconScale = double.IsFinite(IconScale) ? Math.Clamp(IconScale, 0.8, 1.5) : 1.0;
 
         if (string.IsNullOrWhiteSpace(AccentColor) || !AccentColor.StartsWith('#'))
         {
@@ -306,6 +325,28 @@ public sealed class WheelSlot
 
     [JsonIgnore]
     public bool IsEmpty => string.IsNullOrWhiteSpace(Target);
+
+    [JsonIgnore]
+    public string ValidationWarning
+    {
+        get
+        {
+            if (IsEmpty) return string.Empty;
+            if (!string.IsNullOrWhiteSpace(IconPath) && !File.Exists(Environment.ExpandEnvironmentVariables(IconPath)))
+                return "The custom icon file cannot be found.";
+            if (LaunchType == LaunchType.Url && !Uri.TryCreate(Target, UriKind.Absolute, out _))
+                return "The website address is invalid.";
+
+            var expanded = Environment.ExpandEnvironmentVariables(Target);
+            if (Path.IsPathRooted(expanded) && LaunchType is LaunchType.Application or LaunchType.Shortcut or LaunchType.Folder or LaunchType.File &&
+                !File.Exists(expanded) && !Directory.Exists(expanded))
+                return "The target file or folder cannot be found.";
+            return string.Empty;
+        }
+    }
+
+    [JsonIgnore]
+    public bool HasValidationWarning => !string.IsNullOrWhiteSpace(ValidationWarning);
 
     public static WheelSlot Empty() => new();
 
