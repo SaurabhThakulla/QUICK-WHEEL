@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using QuickWheel.Models;
 using QuickWheel.Services;
 
@@ -9,6 +10,15 @@ namespace QuickWheel.Controls;
 
 public sealed class RadialWheelControl : FrameworkElement
 {
+    private static readonly DependencyProperty SelectionPulseProperty = DependencyProperty.Register(
+        nameof(SelectionPulse), typeof(double), typeof(RadialWheelControl),
+        new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsRender));
+    private static readonly DependencyProperty ChildRevealProperty = DependencyProperty.Register(
+        nameof(ChildReveal), typeof(double), typeof(RadialWheelControl),
+        new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private double SelectionPulse { get => (double)GetValue(SelectionPulseProperty); set => SetValue(SelectionPulseProperty, value); }
+    private double ChildReveal { get => (double)GetValue(ChildRevealProperty); set => SetValue(ChildRevealProperty, value); }
     private const double OuterChildSegmentDegrees = 36;
     private const double OuterArcMinSweepDegrees = 48;
     private const double OuterArcMaxSweepDegrees = 150;
@@ -23,8 +33,18 @@ public sealed class RadialWheelControl : FrameworkElement
     private int _selectedIndex = -1;
     private int _wheelPosition = 1;
     private int _wheelCount = 1;
+    private Point? _pointerPoint;
+    private int _hoveredHubAction;
+    private bool _playSelectionSound;
+    private bool _centerActsAsBack;
+    private string _previousWheelName = string.Empty;
+    private string _nextWheelName = string.Empty;
 
     public event Action<WheelSlot?>? SlotClicked;
+    public event Action? CancelRequested;
+    public event Action<int>? WheelSwitchRequested;
+    public event Action<string>? PointerDiagnosticsChanged;
+    public event Action? SelectionChanged;
 
     public int SelectedIndex => _selectedIndex;
     public SlotRing? SelectedRing => _selectedRing;
@@ -34,13 +54,6 @@ public sealed class RadialWheelControl : FrameworkElement
         SnapsToDevicePixels = true;
         Focusable = true;
         MouseMove += OnMouseMove;
-        MouseLeave += (_, _) =>
-        {
-            _activeSlots = _wheel?.Slots;
-            _activeParent = null;
-            _activeParentIndex = -1;
-            SetSelection(null, -1);
-        };
         MouseLeftButtonUp += OnMouseLeftButtonUp;
     }
 
@@ -49,7 +62,10 @@ public sealed class RadialWheelControl : FrameworkElement
         AppearanceSettings appearance,
         double? diameterOverride = null,
         int wheelPosition = 1,
-        int wheelCount = 1)
+        int wheelCount = 1,
+        bool playSelectionSound = false,
+        string? previousWheelName = null,
+        string? nextWheelName = null)
     {
         _wheel = wheel;
         _wheel.Normalize();
@@ -58,6 +74,9 @@ public sealed class RadialWheelControl : FrameworkElement
         _selectedIndex = -1;
         _wheelPosition = Math.Max(1, wheelPosition);
         _wheelCount = Math.Max(1, wheelCount);
+        _playSelectionSound = playSelectionSound;
+        _previousWheelName = previousWheelName ?? string.Empty;
+        _nextWheelName = nextWheelName ?? string.Empty;
         _iconService.ClearCache();
         _activeSlots = wheel.Slots;
         _activeParent = null;
@@ -84,7 +103,7 @@ public sealed class RadialWheelControl : FrameworkElement
 
     public void SetSelectionFromVector(double x, double y)
     {
-        if (_wheel is null || Math.Sqrt(x * x + y * y) < 0.25)
+        if (_wheel is null || Math.Sqrt(x * x + y * y) < _appearance.CenterDeadZone * 1.5)
         {
             SetSelection(null, -1);
             return;
@@ -113,13 +132,23 @@ public sealed class RadialWheelControl : FrameworkElement
 
         var scale = diameter / 720d;
         var center = new Point(ActualWidth / 2, ActualHeight / 2);
-        var hubRadius = diameter * 0.165;
+        var hubRadius = diameter * _appearance.CenterDeadZone;
         var mainOuterRadius = diameter * 0.355;
         var outerInnerRadius = diameter * 0.385;
         var outerOuterRadius = diameter * 0.485;
         // GTA-style HUD palette: almost-black translucent wheel with a warm
         // amber/yellow active wedge instead of the old blue neon treatment.
-        var accent = Color.FromRgb(255, 193, 7);
+        var accent = _appearance.ColorBlindFriendly
+            ? Color.FromRgb(0, 174, 239)
+            : Color.FromRgb(255, 193, 7);
+
+        if (_appearance.ShowCursorGuide && _pointerPoint is Point pointer && _selectedRing is not null)
+        {
+            drawingContext.DrawLine(
+                new Pen(new SolidColorBrush(Color.FromArgb(155, accent.R, accent.G, accent.B)), 2 * scale),
+                center,
+                pointer);
+        }
 
         // The child/outer ring is opt-in: an empty ring must not appear around
         // the parent wheel just because the configured slot count is non-zero.
@@ -162,10 +191,11 @@ public sealed class RadialWheelControl : FrameworkElement
         var sectorDegrees = 360d / slots.Count;
         for (var index = 0; index < slots.Count; index++)
         {
-            var selected = _selectedRing == SlotRing.Main && index == _selectedIndex;
+            var selected = (_selectedRing == SlotRing.Main && index == _selectedIndex) ||
+                           (_selectedRing == SlotRing.Outer && index == _activeParentIndex);
             var start = -90 + index * sectorDegrees;
             var end = -90 + (index + 1) * sectorDegrees;
-            var selectedOuter = selected ? outerRadius + 9 * scale : outerRadius;
+            var selectedOuter = selected ? outerRadius + (5 + 4 * SelectionPulse) * scale : outerRadius;
             var selectedInner = selected ? Math.Max(12, innerRadius - 4 * scale) : innerRadius;
             var geometry = CreateRingSegment(
                 center,
@@ -225,6 +255,10 @@ public sealed class RadialWheelControl : FrameworkElement
         var arcSweep = GetOuterArcSweepDegrees(slots.Count);
         var arcStart = GetOuterArcStartDegrees(arcSweep);
         var segmentSweep = arcSweep / slots.Count;
+        var reveal = Math.Clamp(ChildReveal, 0, 1);
+        innerRadius -= (1 - reveal) * 28 * scale;
+        outerRadius -= (1 - reveal) * 48 * scale;
+        drawingContext.PushOpacity(reveal);
         for (var index = 0; index < slots.Count; index++)
         {
             var selected = _selectedRing == SlotRing.Outer && index == _selectedIndex;
@@ -275,6 +309,7 @@ public sealed class RadialWheelControl : FrameworkElement
                 scale,
                 compact: true);
         }
+        drawingContext.Pop();
     }
 
     private static Brush CreateSegmentBrush(byte opacity) =>
@@ -327,7 +362,7 @@ public sealed class RadialWheelControl : FrameworkElement
         DrawCenteredText(
             drawingContext,
             string.IsNullOrWhiteSpace(title) ? "QuickWheel" : TrimLabel(title, 22),
-            new Point(center.X, center.Y - 17 * scale),
+            new Point(center.X, center.Y - 24 * scale),
             23 * scale,
             Brushes.White,
             (innerRadius - 20 * scale) * 2,
@@ -337,17 +372,55 @@ public sealed class RadialWheelControl : FrameworkElement
         {
             SlotRing.Main => $"{(_activeParent is null ? "Main" : TrimLabel(_activeParent.DisplayName, 12))}  {_selectedIndex + 1} / {(_activeSlots ?? _wheel.Slots).Count}",
             SlotRing.Outer => $"{TrimLabel(_activeParent?.DisplayName ?? "Child", 12)}  {_selectedIndex + 1} / {_activeParent?.Children.Count ?? 0}",
-            _ => $"‹   {_wheelPosition} / {_wheelCount}   ›"
+            _ => _wheelCount > 1 ? $"Wheel {_wheelPosition} / {_wheelCount}" : "Ready"
         };
 
         DrawCenteredText(
             drawingContext,
             indicator,
-            new Point(center.X, center.Y + 25 * scale),
+            new Point(center.X, center.Y + 7 * scale),
             13.5 * scale,
             new SolidColorBrush(Color.FromArgb(225, accent.R, accent.G, accent.B)),
             (innerRadius - 22 * scale) * 2,
             FontWeights.SemiBold);
+
+        var controlY = center.Y + 39 * scale;
+        if (_wheelCount > 1)
+        {
+            DrawCenteredText(drawingContext, TrimLabel(_previousWheelName, 10), new Point(center.X - 61 * scale, center.Y + 68 * scale), 8.5 * scale, Brushes.White, 92 * scale, FontWeights.Medium);
+            DrawCenteredText(drawingContext, TrimLabel(_nextWheelName, 10), new Point(center.X + 61 * scale, center.Y + 68 * scale), 8.5 * scale, Brushes.White, 92 * scale, FontWeights.Medium);
+        }
+        if (_wheelCount > 1)
+        {
+            DrawHubArrow(drawingContext, new Point(center.X - 61 * scale, controlY), "‹", accent, scale, _hoveredHubAction == -1);
+            DrawHubArrow(drawingContext, new Point(center.X + 61 * scale, controlY), "›", accent, scale, _hoveredHubAction == 1);
+        }
+
+        DrawCenteredText(
+            drawingContext,
+            _centerActsAsBack ? "BACK" : "CANCEL",
+            new Point(center.X, controlY),
+            10.5 * scale,
+            new SolidColorBrush(Color.FromArgb(225, 235, 235, 235)),
+            62 * scale,
+            FontWeights.Bold);
+    }
+
+    private static void DrawHubArrow(
+        DrawingContext drawingContext,
+        Point center,
+        string glyph,
+        Color accent,
+        double scale,
+        bool hovered)
+    {
+        drawingContext.DrawEllipse(
+            new SolidColorBrush(Color.FromArgb(hovered ? (byte)150 : (byte)42, accent.R, accent.G, accent.B)),
+            new Pen(new SolidColorBrush(Color.FromArgb(hovered ? (byte)245 : (byte)150, accent.R, accent.G, accent.B)), (hovered ? 2 : 1.1) * scale),
+            center,
+            18 * scale,
+            18 * scale);
+        DrawCenteredText(drawingContext, glyph, center, 19 * scale, Brushes.White, 30 * scale, FontWeights.Bold);
     }
 
     private void DrawSlotContent(
@@ -371,7 +444,7 @@ public sealed class RadialWheelControl : FrameworkElement
             center.Y + Math.Sin(middleRadians) * contentRadius);
 
         var icon = _iconService.GetIcon(slot);
-        var iconSize = (compact ? (selected ? 31d : 27d) : (selected ? 47d : 42d)) * scale;
+        var iconSize = (compact ? (selected ? 31d : 27d) : (selected ? 47d : 42d)) * scale * _appearance.IconScale;
         var iconCenterY = contentCenter.Y - (compact ? 9 : 16) * scale;
 
         if (icon is not null)
@@ -403,7 +476,7 @@ public sealed class RadialWheelControl : FrameworkElement
             drawingContext,
             TrimLabel(label, compact ? 13 : 16),
             new Point(contentCenter.X, contentCenter.Y + (compact ? 20 : 30) * scale),
-            (compact ? 9.5 : selected ? 13 : 12) * scale,
+            (compact ? 9.5 : selected ? 13 : 12) * scale * _appearance.TextScale,
             selected
                 ? Brushes.White
                 : new SolidColorBrush(Color.FromArgb(224, 229, 237, 248)),
@@ -422,27 +495,74 @@ public sealed class RadialWheelControl : FrameworkElement
                     : new SolidColorBrush(Color.FromArgb(165, 170, 190, 214)),
                 46 * scale,
                 FontWeights.Normal);
+
+            var childCount = slot.Children.Count(child => !child.IsEmpty);
+            if (childCount > 0)
+            {
+                var badgeCenter = new Point(contentCenter.X + 31 * scale, contentCenter.Y - 35 * scale);
+                drawingContext.DrawEllipse(
+                    new SolidColorBrush(Color.FromArgb(245, 20, 20, 20)),
+                    new Pen(new SolidColorBrush(Color.FromArgb(230, 255, 193, 7)), 1.1 * scale),
+                    badgeCenter,
+                    13 * scale,
+                    13 * scale);
+                DrawCenteredText(drawingContext, $"+{childCount}", badgeCenter, 9 * scale,
+                    Brushes.White, 24 * scale, FontWeights.Bold);
+            }
         }
     }
 
-    private void OnMouseMove(object sender, MouseEventArgs e)
+    public void SetSelectionFromPoint(Point point)
     {
         if (_wheel is null)
         {
             return;
         }
 
-        var point = e.GetPosition(this);
+        _pointerPoint = point;
         var diameter = Math.Min(ActualWidth, ActualHeight);
         var center = new Point(ActualWidth / 2, ActualHeight / 2);
         var dx = point.X - center.X;
         var dy = point.Y - center.Y;
         var radius = Math.Sqrt(dx * dx + dy * dy);
-        var hubRadius = diameter * 0.16;
+        var hubRadius = diameter * _appearance.CenterDeadZone;
         var mainOuterRadius = diameter * 0.365;
         var outerInnerRadius = diameter * 0.375;
         var outerOuterRadius = diameter * 0.50;
         var angle = NormalizeDegrees(Math.Atan2(dy, dx) * 180 / Math.PI);
+        PointerDiagnosticsChanged?.Invoke($"Angle {angle:0}°  •  Distance {radius / Math.Max(1, diameter):0.00}  •  {(_selectedRing?.ToString() ?? "Center")}");
+
+        if (radius < hubRadius)
+        {
+            _centerActsAsBack = _centerActsAsBack || _selectedRing == SlotRing.Outer;
+            var scale = diameter / 720d;
+            var controlY = center.Y + 39 * scale;
+            var hoveredAction = _wheelCount > 1 && Distance(point, new Point(center.X - 61 * scale, controlY)) <= 25 * scale
+                ? -1
+                : _wheelCount > 1 && Distance(point, new Point(center.X + 61 * scale, controlY)) <= 25 * scale
+                    ? 1
+                    : 0;
+            if (_hoveredHubAction != hoveredAction)
+            {
+                _hoveredHubAction = hoveredAction;
+                InvalidateVisual();
+            }
+            if (!_centerActsAsBack)
+            {
+                _activeParent = null;
+                _activeParentIndex = -1;
+            }
+            SetSelection(null, -1);
+            return;
+        }
+
+        _centerActsAsBack = false;
+
+        if (_hoveredHubAction != 0)
+        {
+            _hoveredHubAction = 0;
+            InvalidateVisual();
+        }
 
         if (_activeParent is not null &&
             _activeParent.Children.Any(slot => !slot.IsEmpty) &&
@@ -461,12 +581,21 @@ public sealed class RadialWheelControl : FrameworkElement
             }
         }
 
-        if (radius >= hubRadius && radius <= mainOuterRadius)
+        // Main-slot selection is based only on the angle from the wheel
+        // center. The pointer may be anywhere on the full-screen overlay.
+        if (radius >= hubRadius)
         {
             var degrees = NormalizeDegrees(angle + 90);
             var slots = _activeSlots ?? _wheel.Slots;
             var index = (int)(degrees / (360d / slots.Count));
             index = Math.Clamp(index, 0, slots.Count - 1);
+            var sectorDegrees = 360d / slots.Count;
+            var degreesInsideSector = degrees - index * sectorDegrees;
+            var boundaryGuard = Math.Min(3.5, sectorDegrees * 0.12);
+            if (_selectedRing == SlotRing.Main && _selectedIndex != index && (degreesInsideSector < boundaryGuard || degreesInsideSector > sectorDegrees - boundaryGuard))
+            {
+                return;
+            }
             var hovered = slots[index];
             var hasChildren = hovered.Children.Any(child => !child.IsEmpty);
 
@@ -475,9 +604,14 @@ public sealed class RadialWheelControl : FrameworkElement
             // hovering a wedge without children closes the previous child ring.
             if (hasChildren)
             {
+                var changedParent = !ReferenceEquals(_activeParent, hovered);
                 _activeParent = hovered;
                 _activeParentIndex = index;
                 _activeSlots = _wheel.Slots;
+                if (changedParent)
+                {
+                    AnimateChildReveal();
+                }
                 SetSelection(SlotRing.Main, index);
                 return;
             }
@@ -488,28 +622,56 @@ public sealed class RadialWheelControl : FrameworkElement
             return;
         }
 
-        // Keep the child fan open only across the narrow gap used to travel
-        // from its parent wedge to the children. Everywhere else it closes.
-        if (_activeParent is not null &&
-            radius > mainOuterRadius &&
-            radius < outerInnerRadius)
-        {
-            var arcSweep = GetOuterArcSweepDegrees(_activeParent.Children.Count);
-            var arcStart = GetOuterArcStartDegrees(arcSweep);
-            if (NormalizeDegrees(arcStart - angle) <= arcSweep)
-            {
-                SetSelection(SlotRing.Main, _activeParentIndex);
-                return;
-            }
-        }
-
         _activeParent = null;
         _activeParentIndex = -1;
         SetSelection(null, -1);
     }
 
+    private void OnMouseMove(object sender, MouseEventArgs e) =>
+        SetSelectionFromPoint(e.GetPosition(this));
+
     private void OnMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        var point = e.GetPosition(this);
+        var center = new Point(ActualWidth / 2, ActualHeight / 2);
+        var dx = point.X - center.X;
+        var dy = point.Y - center.Y;
+        var diameter = Math.Min(ActualWidth, ActualHeight);
+
+        if (Math.Sqrt(dx * dx + dy * dy) < diameter * _appearance.CenterDeadZone)
+        {
+            var scale = diameter / 720d;
+            var controlY = center.Y + 39 * scale;
+            var previousCenter = new Point(center.X - 61 * scale, controlY);
+            var nextCenter = new Point(center.X + 61 * scale, controlY);
+
+            if (_wheelCount > 1 && Distance(point, previousCenter) <= 24 * scale)
+            {
+                WheelSwitchRequested?.Invoke(-1);
+                e.Handled = true;
+                return;
+            }
+
+            if (_wheelCount > 1 && Distance(point, nextCenter) <= 24 * scale)
+            {
+                WheelSwitchRequested?.Invoke(1);
+                e.Handled = true;
+                return;
+            }
+
+            if (_centerActsAsBack && _activeParentIndex >= 0)
+            {
+                _centerActsAsBack = false;
+                SetSelection(SlotRing.Main, _activeParentIndex);
+            }
+            else
+            {
+                CancelRequested?.Invoke();
+            }
+            e.Handled = true;
+            return;
+        }
+
         var slot = GetSelectedSlot();
         if (slot is not null)
         {
@@ -527,7 +689,43 @@ public sealed class RadialWheelControl : FrameworkElement
 
         _selectedRing = ring;
         _selectedIndex = index;
+        AnimateSelection();
+        if (_playSelectionSound && ring is not null)
+        {
+            WheelSoundService.PlayHover();
+        }
+        SelectionChanged?.Invoke();
         InvalidateVisual();
+    }
+
+    private void AnimateSelection()
+    {
+        BeginAnimation(SelectionPulseProperty, null);
+        if (_appearance.ReduceMotion)
+        {
+            SelectionPulse = 1;
+            return;
+        }
+
+        BeginAnimation(SelectionPulseProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(115))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
+    }
+
+    private void AnimateChildReveal()
+    {
+        BeginAnimation(ChildRevealProperty, null);
+        if (_appearance.ReduceMotion)
+        {
+            ChildReveal = 1;
+            return;
+        }
+
+        BeginAnimation(ChildRevealProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(145))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        });
     }
 
     private static Geometry CreateRingSegment(
@@ -584,6 +782,13 @@ public sealed class RadialWheelControl : FrameworkElement
         return new Point(
             center.X + Math.Cos(radians) * radius,
             center.Y + Math.Sin(radians) * radius);
+    }
+
+    private static double Distance(Point first, Point second)
+    {
+        var dx = first.X - second.X;
+        var dy = first.Y - second.Y;
+        return Math.Sqrt(dx * dx + dy * dy);
     }
 
     private static void DrawCenteredText(
