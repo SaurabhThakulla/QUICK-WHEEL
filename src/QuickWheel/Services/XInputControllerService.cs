@@ -30,6 +30,21 @@ public sealed class XInputControllerService : IDisposable
 
     public void Start() => _timer.Change(0, 16);
 
+    public void Pulse()
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                XInputSetState(0, new XInputVibration { LeftMotorSpeed = 6500, RightMotorSpeed = 9500 });
+                await Task.Delay(45);
+                XInputSetState(0, new XInputVibration());
+            }
+            catch (DllNotFoundException) { }
+            catch (EntryPointNotFoundException) { }
+        });
+    }
+
     private void Poll(object? state)
     {
         XInputState current;
@@ -114,6 +129,16 @@ public sealed class XInputControllerService : IDisposable
 
     [DllImport("xinput1_4.dll")]
     private static extern uint XInputGetState(uint userIndex, out XInputState state);
+
+    [DllImport("xinput1_4.dll")]
+    private static extern uint XInputSetState(uint userIndex, XInputVibration vibration);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct XInputVibration
+    {
+        public ushort LeftMotorSpeed;
+        public ushort RightMotorSpeed;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct XInputState
