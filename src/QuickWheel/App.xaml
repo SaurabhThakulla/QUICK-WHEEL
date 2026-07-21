@@ -6,15 +6,15 @@
     <Application.Resources>
         <FontFamily x:Key="AppFont">Segoe UI Variable, Segoe UI</FontFamily>
 
-        <Color x:Key="WindowBackgroundColor">#0C0C0C</Color>
-        <Color x:Key="PanelColor">#151515</Color>
-        <Color x:Key="CardColor">#1C1C1C</Color>
-        <Color x:Key="CardHoverColor">#262626</Color>
-        <Color x:Key="InputColor">#101010</Color>
-        <Color x:Key="AccentColor">#FFC107</Color>
-        <Color x:Key="AccentSecondaryColor">#D99B00</Color>
-        <Color x:Key="TextPrimaryColor">#F6F6F6</Color>
-        <Color x:Key="TextSecondaryColor">#AAAAAA</Color>
+        <Color x:Key="WindowBackgroundColor">#050505</Color>
+        <Color x:Key="PanelColor">#0D0D0D</Color>
+        <Color x:Key="CardColor">#141414</Color>
+        <Color x:Key="CardHoverColor">#1B1B1B</Color>
+        <Color x:Key="InputColor">#090909</Color>
+        <Color x:Key="AccentColor">#A4873D</Color>
+        <Color x:Key="AccentSecondaryColor">#78642F</Color>
+        <Color x:Key="TextPrimaryColor">#F2F2F2</Color>
+        <Color x:Key="TextSecondaryColor">#929292</Color>
         <Color x:Key="DangerColor">#FF6B70</Color>
 
         <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource WindowBackgroundColor}"/>
@@ -24,16 +24,16 @@
         <SolidColorBrush x:Key="InputBrush" Color="{StaticResource InputColor}"/>
         <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}"/>
         <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#2FFFFFFF"/>
-        <SolidColorBrush x:Key="BorderStrongBrush" Color="#4AFFFFFF"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#1FFFFFFF"/>
+        <SolidColorBrush x:Key="BorderStrongBrush" Color="#38FFFFFF"/>
         <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
         <SolidColorBrush x:Key="AccentSecondaryBrush" Color="{StaticResource AccentSecondaryColor}"/>
         <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}"/>
 
         <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#FFD54F" Offset="0"/>
-            <GradientStop Color="#FFC107" Offset="0.55"/>
-            <GradientStop Color="#D99400" Offset="1"/>
+            <GradientStop Color="#B49A58" Offset="0"/>
+            <GradientStop Color="#9A7E39" Offset="0.55"/>
+            <GradientStop Color="#725C29" Offset="1"/>
         </LinearGradientBrush>
 
         <DropShadowEffect x:Key="PanelShadow"
@@ -84,7 +84,7 @@
 
         <Style TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="Background" Value="#242424"/>
+            <Setter Property="Background" Value="#171717"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="14,8"/>
@@ -106,8 +106,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="#303030"/>
-                                <Setter TargetName="Root" Property="BorderBrush" Value="#B88A16"/>
+                                <Setter TargetName="Root" Property="Background" Value="#222222"/>
+                                <Setter TargetName="Root" Property="BorderBrush" Value="#78642F"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Root" Property="Opacity" Value="0.76"/>
@@ -123,8 +123,8 @@
 
         <Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="{StaticResource AccentGradientBrush}"/>
-            <Setter Property="BorderBrush" Value="#FFD45A"/>
-            <Setter Property="Foreground" Value="#211800"/>
+            <Setter Property="BorderBrush" Value="#B49A58"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
@@ -157,7 +157,7 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="11,8"/>
             <Setter Property="CaretBrush" Value="{StaticResource TextPrimaryBrush}"/>
-            <Setter Property="SelectionBrush" Value="#90FFC107"/>
+            <Setter Property="SelectionBrush" Value="#708A7138"/>
             <Setter Property="SelectionTextBrush" Value="White"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -204,7 +204,7 @@
                                 <Setter TargetName="ItemRoot" Property="Background" Value="#2A2A2A"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemRoot" Property="Background" Value="#5A4300"/>
+                                <Setter TargetName="ItemRoot" Property="Background" Value="#332B19"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
@@ -335,11 +335,11 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Box" Property="Background" Value="{StaticResource AccentBrush}"/>
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#FFD45A"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#A4873D"/>
                                 <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="#FFD45A"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#A4873D"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45"/>
@@ -404,7 +404,7 @@
                                                         <Setter TargetName="ThumbRoot" Property="Background" Value="#777777"/>
                                                     </Trigger>
                                                     <Trigger Property="IsDragging" Value="True">
-                                                        <Setter TargetName="ThumbRoot" Property="Background" Value="#FFC107"/>
+                                                        <Setter TargetName="ThumbRoot" Property="Background" Value="#A4873D"/>
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -445,8 +445,8 @@
                                 <Setter TargetName="Root" Property="Background" Value="#262626"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="#3A2C00"/>
-                                <Setter TargetName="Root" Property="BorderBrush" Value="#FFC107"/>
+                                <Setter TargetName="Root" Property="Background" Value="#2B2518"/>
+                                <Setter TargetName="Root" Property="BorderBrush" Value="#A4873D"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
